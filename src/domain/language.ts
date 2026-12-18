@@ -42,3 +42,16 @@ export function topMistakes(list: { wrong: string; right: string; why: string | 
   }
   return [...map.values()].sort((a, b) => b.count - a.count).slice(0, limit);
 }
+
+/** Una frase escuchada en una reunión en vivo: lo que se dijo y su traducción. */
+export interface LiveLine { heard: string; translation: string; lang: Lang | 'other'; sameLang: boolean }
+
+export function validateLive(raw: unknown): LiveLine | null {
+  const r = (raw ?? {}) as Record<string, unknown>;
+  if (r.is_speech === false) return null;
+  const heard = txt(r.heard, 1500), translation = txt(r.translation, 2500);
+  if (!heard && !translation) return null;
+  const lang: Lang | 'other' = isLang(r.lang) ? r.lang : 'other';
+  const text = translation || heard;
+  return { heard, translation: text, lang, sameLang: !translation || translation.toLowerCase() === heard.toLowerCase() };
+}

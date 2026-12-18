@@ -1,6 +1,7 @@
 // Edge Function: idiomas.
 //  - action "translate": detecta el idioma y traduce de forma natural (español, inglés, portugués).
 //  - action "english":   conversación de práctica de inglés profesional con correcciones.
+//  - action "live":      una frase escuchada en una reunión (audio): la transcribe y la traduce al idioma elegido.
 // No guarda nada: la app guarda lo que corresponda en la base de la usuaria.
 import { callAi, cors, HttpError, json } from '../_shared/ai.ts';
 
@@ -37,6 +38,21 @@ const ENGLISH_TOOL = {
   }
 };
 
+const LIVE_TOOL = {
+  name: 'traducir_en_vivo',
+  description: 'Lo que se dijo en el audio y su traducción.',
+  input_schema: {
+    type: 'object',
+    properties: {
+      is_speech: { type: 'boolean' },
+      lang: { type: 'string', enum: [...LANGS, 'other'] },
+      heard: { type: 'string' },
+      translation: { type: 'string' }
+    },
+    required: ['is_speech', 'heard', 'translation']
+  }
+};
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
@@ -65,6 +81,25 @@ Reglas:
 - "better": la frase de ella dicha de forma más natural en inglés (o null si ya estaba bien).`;
       const content = [{ type: 'text', text: `${history ? `Conversación hasta ahora:\n${history}\n\n` : ''}Ahora la persona dijo:\n${message}` }];
       return json(await callAi({ system, tool: ENGLISH_TOOL, maxTokens: 2500, content }));
+    }
+
+    if (b.action === 'live') {
+      const audio = typeof b.audio_base64 === 'string' ? b.audio_base64 : '';
+      if (!audio) throw new HttpError(400, 'Falta el audio.');
+      if (audio.length > 3_000_000) throw new HttpError(413, 'El fragmento es demasiado largo.');
+      const target = b.target === 'pt' ? 'portugués de Brasil' : 'español rioplatense';
+      const ctx = typeof b.context === 'string' ? b.context.slice(-2500) : '';
+      const system = `Sos intérprete simultáneo en una reunión de trabajo. Recibís un fragmento de audio con una frase (o un tramo corto) de lo que dijo alguien.
+- "is_speech": true solo si hay una persona hablando de forma entendible. Si es silencio, ruido, música o algo ininteligible, false (y heard y translation vacíos).
+- "lang": el idioma en que hablaron (es, en, pt u other).
+- "heard": transcribí fielmente lo que se dijo, en el idioma original.
+- "translation": traducí a ${target} de forma natural y fiel, con el tono del original, sin agregar ni quitar información. Mantené nombres propios, siglas y términos técnicos. Si ya hablaron en ese idioma, repetí la frase tal cual.
+Podés usar lo anterior solo para entender mejor términos y referencias; no lo traduzcas de nuevo.`;
+      const content = [
+        { type: 'document', source: { type: 'base64', media_type: 'audio/wav', data: audio } },
+        { type: 'text', text: `${ctx ? `LO ÚLTIMO QUE SE DIJO EN LA REUNIÓN (solo contexto):\n${ctx}\n\n` : ''}Transcribí y traducí el fragmento.` }
+      ];
+      return json(await callAi({ system, tool: LIVE_TOOL, maxTokens: 1500, content }));
     }
 
     throw new HttpError(400, 'Acción no válida.');

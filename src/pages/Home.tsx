@@ -14,7 +14,7 @@ function greetingName(display: string | null | undefined, email: string | undefi
 
 const CARDS = [
   { to: '/traducir', icon: 'translate', title: 'Traducir', text: 'Entendé y respondé en otro idioma.', tone: 'lake' },
-  { to: '/reunion', icon: 'mic', title: 'Reunión', text: 'Grabá y convertí todo en tareas.', tone: 'berry' },
+  { to: '/reunion', icon: 'mic', title: 'Reunión', text: 'Traducí en vivo o grabá y armá tareas.', tone: 'berry' },
   { to: '/ingles', icon: 'globe', title: 'Practicar inglés', text: 'Conversá por voz sobre tu trabajo.', tone: 'berry' },
   { to: '/perfil', icon: 'user', title: 'Mi perfil profesional', text: 'CV, experiencia y logros.', tone: 'lake' }
 ];

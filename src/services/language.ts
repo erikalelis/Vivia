@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { ai } from '@/services/ai';
-import { validateEnglishTurn, validateTranslation, type Correction, type EnglishTurn, type Lang, type Translation } from '@/domain/language';
+import { validateEnglishTurn, validateLive, validateTranslation, type Correction, type EnglishTurn, type Lang, type LiveLine, type Translation } from '@/domain/language';
+import { encodeWav } from '@/domain/live';
 import { ProfileError } from '@/services/profile';
 
 export async function translate(text: string, target: Lang | 'auto'): Promise<Translation> {
@@ -50,4 +51,15 @@ export function speak(text: string, voice: string): boolean {
   u.lang = voice; u.rate = 0.9;
   window.speechSynthesis.speak(u);
   return true;
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+/** Manda una frase escuchada en una reunión y devuelve lo que se dijo y su traducción al idioma elegido. */
+export async function translateLive(pcm: Float32Array, target: 'es' | 'pt', context: string): Promise<LiveLine | null> {
+  return validateLive(await ai.language({ action: 'live', audio_base64: bytesToBase64(encodeWav(pcm)), target, context }));
 }

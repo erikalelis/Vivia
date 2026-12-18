@@ -47,7 +47,8 @@ export default function EntrevistaVivo({ vacancy }: { vacancy: string }) {
         if (!r) return;
         context.current = `${context.current}\n${r.isQuestion ? 'Entrevistador (pregunta)' : 'Se escuchó'}: ${r.heard}`.slice(-3000);
         setHeard(r.heard);
-        if (r.isQuestion) setEntries((p) => [{ id: nextId.current++, r }, ...p].slice(0, 6));
+        // Solo queda la respuesta de la pregunta actual: la anterior se reemplaza, así no hay que tocar ni bajar la pantalla.
+        if (r.isQuestion) setEntries([{ id: nextId.current++, r }]);
       } catch (e) {
         setWarn(e instanceof Error && e.message ? e.message : 'Se cortó la conexión un momento.');
       } finally {
@@ -114,11 +115,11 @@ export default function EntrevistaVivo({ vacancy }: { vacancy: string }) {
       {warn && <p className="px-5 pt-1 text-xs text-[#E7A0A0]">{warn}</p>}
       <div className="flex-1 overflow-y-auto px-5 pb-6 pt-4">
         {entries.length === 0 && <p className="mt-10 text-center text-lg text-[#8C8598]">Esperando la primera pregunta…</p>}
-        {entries.map((e, i) => (
-          <div key={e.id} className={`mb-8 ${i > 0 ? 'opacity-45' : ''}`}>
+        {entries.slice(0, 1).map((e) => (
+          <div key={e.id}>
             <p className="mb-2 text-base text-[#8C8598]">{e.r.question}</p>
-            <p className={`font-semibold leading-snug ${i === 0 ? 'text-[2.4rem]' : 'text-2xl'}`}>{e.r.short}</p>
-            {i === 0 && e.r.full !== e.r.short && <p className="mt-4 text-[1.4rem] leading-relaxed text-[#C9C2D2]">{e.r.full}</p>}
+            <p className="text-[2.4rem] font-semibold leading-snug">{e.r.short}</p>
+            {e.r.full !== e.r.short && <p className="mt-4 text-[1.4rem] leading-relaxed text-[#C9C2D2]">{e.r.full}</p>}
           </div>
         ))}
       </div>

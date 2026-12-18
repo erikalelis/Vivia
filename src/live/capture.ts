@@ -1,5 +1,5 @@
 // Captura de audio en vivo del navegador (micrófono o audio de la pestaña/ventana de la videollamada).
-import { Segmenter } from '@/domain/live';
+import { Segmenter, type SegmenterOptions } from '@/domain/live';
 
 export type LiveSource = 'sistema' | 'microfono';
 
@@ -17,7 +17,7 @@ export interface LiveCapture { stop: () => void; level: () => number }
  * - "sistema": el sonido que sale por la computadora (solo se escucha al entrevistador, no tu voz).
  * - "microfono": el micrófono del dispositivo.
  */
-export async function startLiveCapture(source: LiveSource, onUtterance: (pcm: Float32Array) => void, onEnded: () => void): Promise<LiveCapture> {
+export async function startLiveCapture(source: LiveSource, onUtterance: (pcm: Float32Array) => void, onEnded: () => void, segOptions?: SegmenterOptions): Promise<LiveCapture> {
   let stream: MediaStream;
   if (source === 'sistema') {
     try {
@@ -40,7 +40,7 @@ export async function startLiveCapture(source: LiveSource, onUtterance: (pcm: Fl
   const src = ctx.createMediaStreamSource(new MediaStream(stream.getAudioTracks()));
   const proc = ctx.createScriptProcessor(4096, 1, 1);
   const mute = ctx.createGain(); mute.gain.value = 0; // nada suena: solo se analiza
-  const seg = new Segmenter(ctx.sampleRate, onUtterance);
+  const seg = new Segmenter(ctx.sampleRate, onUtterance, segOptions);
   let lvl = 0;
   proc.onaudioprocess = (e) => {
     const data = e.inputBuffer.getChannelData(0);

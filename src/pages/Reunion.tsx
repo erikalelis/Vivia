@@ -9,6 +9,7 @@ import { translate } from '@/services/language';
 import { deleteMeeting, listMeetings, saveMeeting, type SavedMeeting } from '@/services/meetings';
 import { formatClock, formatMinutes, type MeetingResult } from '@/domain/meeting';
 import { LANG_NAME, type Lang } from '@/domain/language';
+import ReunionVivo from '@/pages/ReunionVivo';
 
 const errorText = (e: unknown) => (e instanceof ProfileError || e instanceof AiNotAvailableError ? e.message : friendly(e));
 type Phase = 'idle' | 'recording' | 'paused' | 'working' | 'done';
@@ -28,6 +29,7 @@ export default function Reunion() {
   const [saved, setSaved] = useState<SavedMeeting[] | null>(null);
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
   const [withText, setWithText] = useState(false);
+  const [vivo, setVivo] = useState(false);
   const rec = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -150,12 +152,34 @@ export default function Reunion() {
     );
   }
 
+  if (vivo) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div className="flex items-center gap-2">
+          <button className="btn-ghost !min-h-[44px] !px-3" onClick={() => setVivo(false)} aria-label="Volver a Reunión"><Icon name="back" /></button>
+          <h1 className="text-2xl md:text-3xl">Traducir en vivo</h1>
+        </div>
+        <ReunionVivo onClose={() => setVivo(false)} />
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5">
       <div className="flex items-center gap-2">
         <button className="btn-ghost !min-h-[44px] !px-3" onClick={goBack} aria-label="Volver al inicio"><Icon name="back" /></button>
         <h1 className="text-2xl md:text-3xl">Reunión</h1>
       </div>
+
+      {phase === 'idle' && (
+        <button className="flex items-center gap-4 rounded-xl3 bg-berry p-5 text-left text-white transition active:scale-[0.99]" onClick={() => setVivo(true)}>
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20"><Icon name="translate" size={26} /></span>
+          <span className="flex flex-col gap-0.5">
+            <span className="font-display text-xl font-bold">Reunión en inglés: traducir en vivo</span>
+            <span className="text-[15px] leading-snug text-berry-soft">Vivia escucha y te muestra lo que dicen, traducido, en tiempo real.</span>
+          </span>
+        </button>
+      )}
 
       {phase === 'working' && <p className="rounded-2xl bg-lake-soft px-4 py-3 text-sm font-semibold text-lake-dark" role="status">Escuchando la reunión y armando el resumen… puede tardar un minuto.</p>}
       {err && (
